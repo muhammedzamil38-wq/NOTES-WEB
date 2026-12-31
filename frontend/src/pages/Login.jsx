@@ -6,7 +6,7 @@ import { toast } from "react-toastify";
 
 const Login = () => {
   const [currentState, setCurrentState] = useState("Login");
-  const { navigate, backendurl } = useContext(notesContext);
+  const { navigate, backendurl, setToken } = useContext(notesContext);
 
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -39,6 +39,20 @@ const Login = () => {
     event.preventDefault();
     if (!validateInputs()) return;
 
+    const completeLogin = (response, fallbackName = name) => {
+      const { token, userId } = response.data;
+      if (!token || !userId) return false;
+
+      setToken(token);
+      localStorage.setItem("token", token);
+      localStorage.setItem("userId", userId);
+      localStorage.setItem("email", email.trim().toLowerCase());
+      localStorage.setItem("name", response.data.name || fallbackName);
+      toast.success(response.data.message);
+      navigate("/notes");
+      return true;
+    };
+
     try {
       if (currentState === "Sign Up") {
         const response = await axios.post(backendurl + "/api/user/register-user", {
@@ -47,6 +61,7 @@ const Login = () => {
           password,
         });
         if (response.data.success) {
+          if (completeLogin(response)) return;
           navigate("/generate-otp", {
             state: {
               email,
@@ -63,6 +78,7 @@ const Login = () => {
           password
         });
         if (response.data.success) {
+          if (completeLogin(response)) return;
           navigate("/generate-otp", {
             state: { email, name, loginToken: response.data.loginToken },
           });
